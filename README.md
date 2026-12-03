@@ -5,7 +5,7 @@ My classwork from [BIMM143 at UC San Diego](https://bioboot.github.io/bimm143_F2
 - Class 05: [Data Viz with ggplot](class05.pdf)
 - Class 06: [R functions](class06/class06.md)
 - Class 07: [Machine learning for Bioinformatics](class07/class07)
-- Class 08: [Unsupervised learning mini-project](class08/class08)
+- Class 08: [Unsupervised learning mini-project](class06/class06.md)
 - Class 09: [Structural Bioinformatics (pt1)](class09/class09)
 - Class 10: [Candy mini-project](class10/class10)
 - Class 11: [Structural Bioinformatics (pt2 AlphaFold)](class11/class11)

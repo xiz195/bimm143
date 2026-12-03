@@ -1,0 +1,143 @@
+---
+title: "Class 16: Analyzing sequencing data in the cloud"
+author: "Xinxin Zhang A18121432"
+format: pdf
+editor: visual
+---
+
+## Background
+
+In this class we will learn how to analyze sequencing ata in the cloud using AWS (Amazon Web Services).
+
+To start a new instance, we visit https://awsed.ucsd.edu/.
+
+>Q1. Can I build and connect to an AWS instance?
+
+The connection instructions from the AWS webpage:
+```
+chmod 400 "~/Downloads/bimm143_xiz195.pem"
+
+SERVER="ubuntu@ec2-35-94-134-91.us-west-2.compute.amazonaws.com"
+```
+
+I will save the KEY and SERVER address as vairables for use later. 
+
+```bash
+KEY=~/Downloads/bimm143_xiz195.pem
+SERVER=ubuntu@ec2-35-94-134-91.us-west-2.compute.amazonaws.com
+
+echo $KEY $SERVER
+```
+ssh -i $KEY $SERVER
+
+First move or `cd` to where my keyfile is 
+`cd ~/Downloads`
+Check this cd worked 
+`pwd`
+
+Then run the `ssh` connection command:
+`ssh -i "bimm143_xiz195.pem" ubuntu@ec2-184-32-51-32.us-west-2.compute.amazonaws.com` 
+>Q2. Can we transfer a file from the our new AWS computer back to my laptop? 
+
+In a new terminal on my laptop, I will: 
+
+First move or `cd` to where my keyfile is 
+`cd ~/Downloads`
+Check this cd worked 
+`pwd`
+
+Then run the `scp` connection command:
+`scp -i $KEY $SERVER:remote_file local_file`
+
+`scp -i "bimm143_xiz195.pem" ubuntu@ec2-184-32-51-32.us-west-2.compute.amazonaws.com:test.md .`
+
+>Q3. Can I transfer a local file to my remote AWS instance?
+
+Go to where the file is `cd ~/Downloads` 
+Then check the file is there with `ls`
+Now I can `scp` to the remote machine:
+
+scp -i $KEY local.md $SERVER:.
+`scp -i "bimm143_xiz195.pem" local.md ubuntu@ec2-184-32-51-32.us-west-2.compute.amazonaws.com:.`
+
+>Q4. Can I transfer a local file to my remote AWS instance and name it `torture.md`?
+
+`scp -i "bimm143_xiz195.pem" local.md ubuntu@ec2-184-32-51-32.us-west-2.compute.amazonaws.com:torture.md`
+
+## Remember to STOP your AWS instance!! 
+
+---
+
+# GitHub CoPilot Play 
+
+```{r}
+# Make a vector x with 1:5 
+x <- 1:5
+
+#Add 10 to x
+x + 10
+```
+
+Plot x
+```{r}
+plot(x)
+```
+
+```{r}
+# q: what is the definition of variance?
+# variance is a measure of how much the values in a dataset differ from the mean of the dataset. It quantifies the spread or dispersion of the data points. 
+```
+
+
+```{r}
+# q: What is the definition of standard error?
+# a: Standard error is a measure of the variability or precision of a sample statistic, such as the mean, and it indicates how much the sample mean is expected to vary from the true population mean. It is calculated by dividing the standard deviation of the sample by the square root of the sample size.
+```
+
+## Practice: Calculate GC content with Copilot.
+
+>Q. Write an R function called `gc_content()` with the help of GitHub Copilot.
+
+Your function should take one input, a DNA sequence supplied as a single string, and return the percentage of bases that are G or C as a number.
+
+For example, `gc_content("ATGC")` should return 50. Your function should accept both uppercase and lowercase letters.
+
+First make a test nucleotide sequence where I know what the answer should be. 
+```{r}
+s1 <- "ATGC"
+```
+
+
+Now we can calculate the GC content of this sequence. 
+
+```{r}
+gc_content <- function(dna_sequence) {
+  # Convert the sequence to uppercase to handle both cases
+  dna_sequence <- toupper(dna_sequence)
+  
+  # Count the number of G and C bases
+  gc_count <- sum(strsplit(dna_sequence, NULL)[[1]] %in% c("G", "C"))
+  
+  # Calculate the total length of the sequence
+  total_length <- nchar(dna_sequence)
+  
+  # Calculate the GC content percentage
+  gc_percentage <- (gc_count / total_length) * 100
+  
+  return(gc_percentage)
+}
+```
+
+Test our function with the test sequence:
+```{r}
+gc_content(s1)
+```
+
+Test on a longer sequence `s2` that is 30 characters long and has a known GC content of 50%:
+```{r}
+s2 <- "ATGCATGCATGCATGCATGCATGCATGCTG"
+nchar(s2)
+gc_content(s2)
+```
+
+

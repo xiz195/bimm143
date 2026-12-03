@@ -1,0 +1,257 @@
+---
+title: "Class 9: Structural Bioinformatics (pt1)"
+format: pdf
+editor: source
+author: Xinxin Zhang A18121432
+---
+
+# Introduction to the RCSB Protein Data Bank (PDB)
+
+The [PDB database](https://www.rcsb.org/) is the main repository of biomolecular structure information. Let's have a look at the composition of the database:
+
+Visit PDB and click: Analyze \> PDB Statistics \> Experimental Method \> Summary
+
+We can "scrape" data from this page with the **datapasta** package that we can install from CRAN `install.packages("datapasta")`
+
+Then "Addins > Paste as Data.frame":
+```{r, echo=FALSE}
+pdb <- data.frame(
+  stringsAsFactors = FALSE,
+       check.names = FALSE,
+    Molecular.Type = c("Oligosaccharide (only)",
+                       "Other","Nucleic acid (only)","Protein/NA",
+                       "Protein/Oligosaccharide","Protein (only)","Total"),
+         Xray = c(11, 178, 3216, 9341, 10716, 184731, 208193),
+                EM = c(1, 27, 347, 7520, 4037, 25754, 37686),
+               NMR = c(6, 35, 1599, 288, 34, 12904, 14866),
+       Integrative = c(0L, 4L, 3L, 27L, 8L, 365L, 407L),
+  Multiple.methods = c(1L, 0L, 15L, 8L, 11L, 232L, 267L),
+           Neutron = c(0L, 0L, 3L, 0L, 1L, 86L, 90L),
+             Other = c(4L, 0L, 1L, 0L, 0L, 32L, 37L),
+             Total = c(23, 244, 5184, 17184, 14807, 224104, 261546)
+)
+pdb
+```
+
+> Q1. What percentage of structures in the PDB are solved by X-Ray and Electron Microscopy.
+
+```{r}
+pdb$Total
+pdb$Xray
+pdb$EM
+```
+```{r}
+x <- (pdb$Xray[7]/pdb$Total[7])*100
+
+e <- (pdb$EM[7]/pdb$Total[7])*100
+
+sum(e+x)
+```
+
+>Q2. What proportion of structures in the PDB are protein?
+
+```{r}
+prot.ind <- pdb$Molecular.Type=="Protein (only)"
+pdb$Total[prot.ind]
+```
+```{r}
+total.ind <- pdb$Molecular.Type=="Total"
+n.total <- pdb$Total[total.ind]
+n.total
+```
+```{r}
+pdb$Total[prot.ind]/n.total*100
+```
+
+# Visualizing the HIV-1 protease structure 
+
+Mol* viewer is embedded into many newer bioinformatics databases including the PDB and UniProt. The view is also accessible from its homepage: https://molstar.org 
+
+![The HIV-Pr dimer bound to a drug molecule](1HSG.png)
+HIV-Protease (or HIV-PR for short) is a critical HIV enzyme required for virus replication. It is an Aspartal protease, which means it use Asp amino acid residues to cleave proteins. 
+
+![](1HSG copy.png)
+
+![Molecular surface display showing binding site/inhibitor fit](1HSG (1).png)
+
+>Q4. Water molecules normally have 3 atoms. Why do we see just one atom per water molecule in this structure?
+
+Hydrogen atoms are too small to be reliably detected in most X-ray crystallography structures. 
+
+>Q5. There is a critical “conserved” water molecule in the binding site. Can you identify this water molecule? What residue number does this water molecule have?
+
+The conserved water molecule is HOH 332 (residue number 332).
+
+>Q6. Generate and save a figure clearly showing the two distinct chains of HIV-protease along with the ligand. You might also consider showing the catalytic residues ASP 25 in each chain and the critical water (we recommend “Ball & Stick” for these side-chains). Add this figure to your Quarto document.
+
+See images above. 
+
+# Bio3D in R
+
+The **bio3d** package is for structural bioinformatics and allows us to read structural data  and perform bioinformatics analysis all within R itself:
+
+```{r}
+library(bio3d)
+
+hiv <- read.pdb("1hsg")
+```
+```{r}
+hiv
+```
+```{r}
+head(hiv$atom)
+```
+```{r}
+pdbseq(hiv)
+```
+>Q7. How many amino acid residues are there in this pdb object?
+
+198. 
+
+>Q8. Name one of the two non-protein residues?
+
+HOH 332. 
+
+>Q9. How many protein chains are in this structure?
+
+2. 
+
+# Quick structure viz in R
+
+We can use the new **bio3d.view** package to more easily view structures quickly in R:
+
+```{r}
+library(bio3dview)
+```
+```{r}
+view.pdb(hiv)
+```
+```{r}
+# Select our two ASP 25 amino acids 
+asp <- atom.select(hiv, resno=25)
+
+## Draw them highlighted in Spacefill
+view.pdb(hiv, 
+         highlight = asp, 
+         highlight.style="spacefill")
+```
+
+## Predict the dynamics of ADK
+
+Let's read a new PDB structure of Adenylate Kinase and perform Normal mode analysis. 
+
+```{r}
+adk <- read.pdb("6s36")
+m <- nma(adk)
+plot(m)
+```
+
+Also make a little molecular movie (trajectory) for viewing in Mol-star: 
+
+```{r}
+mktrj(m, file="adk_dynamics.pdb")
+```
+
+```{r}
+view.nma(m)
+```
+>Q10. Which of the packages above is found only on BioConductor and not CRAN?
+
+msa. 
+
+>Q11. Which of the above packages is not found on BioConductor or CRAN?
+
+bio3dview. 
+
+>Q12. True or False? Functions from the pak package can be used to install packages from GitHub and BitBucket?
+
+True. 
+
+In this particular example we use function `get.seq()` to fetch the query sequence for chain A of the PDB ID 1AKE and use this as input to `blast.pdb()`. Note that `get.seq()` would also allow the corresponding UniProt identifier.
+
+```{r}
+library(bio3d)
+aa <- get.seq("1ake_A")
+```
+```{r}
+aa
+```
+>Q13. How many amino acids are in this sequence, i.e. how long is this sequence?
+
+214. 
+
+In this particular case we specify a cutoff (after initial plotting) of to include only the relevant E.coli structures:
+```{r}
+# Plot a summary of search results
+#hits <- plot(b)
+```
+```{r}
+# List out some 'top hits'
+#head(hits$pdb.id)
+```
+```{r}
+hits <- NULL
+hits$pdb.id <- c('1AKE_A','6S36_A','6RZE_A','3HPR_A','1E4V_A','5EJE_A','1E4Y_A','3X2S_A','6HAP_A','6HAM_A','4K46_A','3GMT_A','4PZL_A')
+```
+```{r}
+# Download releated PDB files
+files <- get.pdb(hits$pdb.id, path="pdbs", split=TRUE, gzip=TRUE)
+```
+Next we will use the pdbaln() function to align and also optionally fit (i.e. superpose) the identified PDB structures.
+
+```{r}
+# Align releated PDBs
+pdbs <- pdbaln(files, fit = TRUE, exefile="msa")
+```
+
+The function `pdb.annotate()` provides a convenient way of annotating the PDB files we have collected. Below we use the function to annotate each structure to its source species. This will come in handy when annotating plots later on:
+
+```{r}
+# Vector containing PDB database codes
+ids <- basename.pdb(pdbs$id)
+
+anno <- pdb.annotate(ids)
+unique(anno$source)
+```
+```{r}
+anno
+```
+PCA can be performed on the structural ensemble (stored in the pdbs object) with the function `pca.xyz()`, or more simply `pca()`.
+
+```{r}
+# Perform PCA
+pc.xray <- pca(pdbs)
+plot(pc.xray)
+```
+```{r}
+# Calculate RMSD
+rd <- rmsd(pdbs)
+
+# Structure-based clustering
+hc.rd <- hclust(dist(rd))
+grps.rd <- cutree(hc.rd, k=3)
+
+plot(pc.xray, 1:2, col="grey50", bg=grps.rd, pch=21, cex=1)
+```
+To visualize the major structural variations in the ensemble the function `mktrj()` can be used to generate a trajectory PDB file by interpolating along a give PC (eigenvector):
+
+```{r}
+# Visualize first principal component
+pc1 <- mktrj(pc.xray, pc=1, file="pc_1.pdb")
+```
+
+# Normal mode analysis
+
+Function `nma()` provides normal mode analysis (NMA) on both single structures (if given a singe PDB input object) or the complete structure ensemble (if provided with a PDBS input object). This facilitates characterizing and comparing flexibility profiles of related protein structures.
+```{r}
+# NMA of all structures
+modes <- nma(pdbs)
+```
+
+```{r}
+plot(modes, pdbs, col=grps.rd)
+```
+
+>Q14. What do you note about this plot? Are the black and colored lines similar or different? Where do you think they differ most and why?
+
+The colored lines show much greater fluctuations than the black lines. The largest differences occur around residues 125-150, where the colored lines have much higher peaks. These regions could be more flexible and experience larger movements, like due to conformational changes. 
